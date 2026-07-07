@@ -9,30 +9,10 @@
 #
 set -e
 
-SAMPLES=(
-    samples/widget-simple/widget-app-simple
-    samples/widget-simple/widget-viewer-simple
-    samples/widget/widget-app
-    samples/widget/widget-viewer
-    samples/widget-component/widget-app-component
-    samples/widget-component/widget-viewer-component
-)
-
-GBS_ARGS=("$@")
-if [[ ! " $* " =~ " -A " ]]; then
-    GBS_ARGS=(-A armv7l "${GBS_ARGS[@]}")
-fi
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
 
-for sample in "${SAMPLES[@]}"; do
-    echo ""
-    echo "================================================================"
-    echo " Building: $sample"
-    echo "================================================================"
-    gbs build --include-all --packaging-dir "$sample/packaging" "${GBS_ARGS[@]}"
-done
+"$SCRIPT_DIR/build-dali.sh" "$@"
+"$SCRIPT_DIR/build-dali-ui.sh" "$@"
 
 echo ""
 echo "All samples built successfully."

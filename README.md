@@ -4,41 +4,68 @@ DALi native C++ widget samples for Tizen.
 
 ## Samples
 
-| Sample | Provider | Viewer | Purpose |
-|--------|----------|--------|---------|
-| [widget-simple](samples/widget-simple/) | `com.samsung.dali.widget-simple` | `com.samsung.dali.widget-simple-viewer` | Minimal provider/viewer flow. |
-| ★ [widget](samples/widget/) | `com.samsung.dali.widget` | `com.samsung.dali.widget-viewer` | Integrated manual test for resize, ContentInfo, IPC, input, add/remove, and fault handling. |
-| [widget-component](samples/widget-component/) | `com.samsung.dali.widget-app-component` | `com.samsung.dali.widget-viewer-component` | CBA widget scaffold. Currently not functional in DALi C++. |
+| Stack | Sample | Provider | Viewer | Purpose |
+|-------|--------|----------|--------|---------|
+| DALi Toolkit | [widget-simple](samples/dali/widget-simple/) | `com.samsung.dali.widget-simple` | `com.samsung.dali.widget-simple-viewer` | Minimal provider/viewer flow. |
+| DALi Toolkit | ★ [widget](samples/dali/widget/) | `com.samsung.dali.widget` | `com.samsung.dali.widget-viewer` | Integrated manual test for resize, ContentInfo, IPC, input, add/remove, and fault handling. |
+| DALi Toolkit | [widget-component](samples/dali/widget-component/) | `com.samsung.dali.widget-app-component` | `com.samsung.dali.widget-viewer-component` | CBA widget scaffold. Currently not functional in DALi C++. |
+| Dali UI | ★ [widget](samples/dali-ui/widget/) | `com.samsung.dali.ui.widget` | `com.samsung.dali.ui.widget-viewer` | Dali UI based integrated manual test for the same widget viewer flow. |
 
 `widget` includes the checks covered by `widget-simple`, so testers usually only need the `widget` provider and viewer unless they specifically want the minimal sample.
 
 ## Build
 
-### Build all samples
+### Build Toolkit-based DALi samples
 
 ```bash
-./build-all.sh                  # default: -A armv7l
-./build-all.sh -A aarch64       # override architecture
-./build-all.sh --clean-once     # extra gbs options are forwarded
+./build-dali.sh                  # default: -A armv7l
+./build-dali.sh -A aarch64       # override architecture
+./build-dali.sh --clean-once     # extra gbs options are forwarded
 ```
 
-The script runs `gbs build --include-all --packaging-dir <sample>/packaging` for every sample and stops on the first failure.
+### Build Dali UI samples
+
+```bash
+./build-dali-ui.sh               # default: -A armv7l
+./build-dali-ui.sh -A aarch64    # override architecture
+./build-dali-ui.sh --clean-once  # extra gbs options are forwarded
+```
+
+### Build everything
+
+```bash
+./build-all.sh
+```
+
+Each script runs `gbs build --include-all --packaging-dir <sample>/packaging` for its sample list and stops on the first failure.
 
 ### Build a single sample
 
 ```bash
-gbs build -A armv7l --include-all --packaging-dir samples/widget/widget-app/packaging
-gbs build -A armv7l --include-all --packaging-dir samples/widget/widget-viewer/packaging
+gbs build -A armv7l --include-all --packaging-dir samples/dali/widget/widget-app/packaging
+gbs build -A armv7l --include-all --packaging-dir samples/dali/widget/widget-viewer/packaging
+gbs build -A armv7l --include-all --packaging-dir samples/dali-ui/widget/widget-app/packaging
+gbs build -A armv7l --include-all --packaging-dir samples/dali-ui/widget/widget-viewer/packaging
 ```
 
 ## Install & Run
 
-Install the provider first, then the viewer, then launch the viewer:
+Install the provider first, then the viewer, then launch the viewer.
+
+### DALi Toolkit widget sample
 
 ```bash
 tpk-backend --preload -y com.samsung.dali.widget
 tpk-backend --preload -y com.samsung.dali.widget-viewer
 app_launcher -s com.samsung.dali.widget-viewer
+```
+
+### Dali UI widget sample
+
+```bash
+tpk-backend --preload -y com.samsung.dali.ui.widget
+tpk-backend --preload -y com.samsung.dali.ui.widget-viewer
+app_launcher -s com.samsung.dali.ui.widget-viewer
 ```
 
 The provider process is spawned automatically when the viewer calls `AddWidget`.
@@ -67,6 +94,8 @@ tpk-backend --preload -y com.samsung.dali.widget
 tpk-backend --preload -y com.samsung.dali.widget-viewer
 app_launcher -s com.samsung.dali.widget-viewer
 ```
+
+For the Dali UI variant, install and launch `com.samsung.dali.ui.widget` and `com.samsung.dali.ui.widget-viewer` instead. The expected behavior is the same.
 
 | # | Test | Expected |
 |---|------|----------|
