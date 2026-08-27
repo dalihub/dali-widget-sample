@@ -17,6 +17,7 @@
 #include <bundle.h>
 #include <message_port.h>
 #include <dali-toolkit/dali-toolkit.h>
+#include <dali/devel-api/actors/actor-devel.h>
 #include <dali/public-api/adaptor-framework/widget-application.h>
 #include <dali/public-api/adaptor-framework/widget-impl.h>
 #include <dali/public-api/adaptor-framework/widget.h>
@@ -174,7 +175,7 @@ public:
 
     mRootView = Control::New();
     mRootView.SetBackgroundColor(mInitialColor);
-    mRootView.SetResizePolicy(ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
+    DevelActor::SetResizePolicy(mRootView, ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
     ConnectTouchedSignal(mRootView, this, &SampleWidget::OnTouched, 0);
     window.Add(mRootView);
 

@@ -17,6 +17,7 @@
 #include <bundle.h>
 #include <message_port.h>
 #include <dali-ui-foundation/dali-ui-foundation.h>
+#include <dali/devel-api/actors/actor-devel.h>
 #include <dali/public-api/adaptor-framework/widget-application.h>
 #include <dali/public-api/adaptor-framework/widget-impl.h>
 #include <dali/public-api/adaptor-framework/widget.h>
@@ -175,7 +176,7 @@ public:
 
     mRootView = View::New();
     mRootView.SetBackgroundColor(mInitialColor);
-    mRootView.SetResizePolicy(ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
+    DevelActor::SetResizePolicy(mRootView, ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
     mRootView.SetProperty(Actor::Property::SIZE, mSize);
     mRootView.SetRequestedWidth(MATCH_PARENT);
     mRootView.SetRequestedHeight(MATCH_PARENT);

@@ -16,6 +16,7 @@
 
 #include <bundle.h>
 #include <dali-toolkit/dali-toolkit.h>
+#include <dali/devel-api/actors/actor-devel.h>
 #include <dali/public-api/adaptor-framework/widget-application.h>
 #include <dali/public-api/adaptor-framework/widget-impl.h>
 #include <dali/public-api/adaptor-framework/widget.h>
@@ -59,7 +60,7 @@ public:
     mRootView.SetBackgroundColor(mBgColor);
     mRootView.SetProperty(Actor::Property::PIVOT, Pivot::CENTER);
     mRootView.SetProperty(Actor::Property::PARENT_ORIGIN, ParentOrigin::CENTER);
-    mRootView.SetResizePolicy(ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
+    DevelActor::SetResizePolicy(mRootView, ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
     window.Add(mRootView);
 
     TextLabel label = TextLabel::New(Dali::String(mLabelText));
@@ -69,7 +70,7 @@ public:
     label.SetProperty(TextLabel::Property::POINT_SIZE, 9.0f);
     label.SetProperty(TextLabel::Property::MULTI_LINE, true);
     label.SetProperty(TextLabel::Property::ELLIPSIS, false);
-    label.SetResizePolicy(ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
+    DevelActor::SetResizePolicy(label, ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
     label.SetProperty(Actor::Property::PIVOT, Pivot::CENTER);
     label.SetProperty(Actor::Property::PARENT_ORIGIN, ParentOrigin::CENTER);
     mRootView.Add(label);
