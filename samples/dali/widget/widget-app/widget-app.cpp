@@ -15,13 +15,14 @@
  */
 
 #include <bundle.h>
-#include <message_port.h>
 #include <dali-toolkit/dali-toolkit.h>
 #include <dali/devel-api/actors/actor-devel.h>
-#include <dali/public-api/adaptor-framework/widget-application.h>
-#include <dali/public-api/adaptor-framework/widget-impl.h>
-#include <dali/public-api/adaptor-framework/widget.h>
+#include <dali/devel-api/adaptor-framework/widget-application.h>
+#include <dali/devel-api/adaptor-framework/widget-impl.h>
+#include <dali/devel-api/adaptor-framework/widget.h>
+#include <dali/public-api/common/dali-string-view.h>
 #include <dlog.h>
+#include <message_port.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -32,8 +33,10 @@
 #endif
 #define LOG_TAG "DALI_WIDGET_SAMPLE"
 
-#define LOG_I(fmt, ...) dlog_print(DLOG_INFO, LOG_TAG, "[PROVIDER] " fmt, ##__VA_ARGS__)
-#define LOG_E(fmt, ...) dlog_print(DLOG_ERROR, LOG_TAG, "[PROVIDER] " fmt, ##__VA_ARGS__)
+#define LOG_I(fmt, ...) \
+  dlog_print(DLOG_INFO, LOG_TAG, "[PROVIDER] " fmt, ##__VA_ARGS__)
+#define LOG_E(fmt, ...) \
+  dlog_print(DLOG_ERROR, LOG_TAG, "[PROVIDER] " fmt, ##__VA_ARGS__)
 
 #define APP_ID "com.samsung.dali.widget"
 #define WIDGET_CLASS_ID_CLS1 "class1@" APP_ID
@@ -44,37 +47,45 @@ using namespace Dali::Toolkit;
 
 namespace
 {
-constexpr float MOVE_STEP = 24.0f;
-constexpr const char* MESSAGE_PORT_NAME = "dali_widget_sample_port";
+constexpr float       MOVE_STEP           = 24.0f;
+constexpr float       MOVE_LABEL_WIDTH    = 160.0f;
+constexpr float       MOVE_LABEL_HEIGHT   = 80.0f;
+constexpr float       STATUS_LABEL_HEIGHT = 150.0f;
+constexpr const char* MESSAGE_PORT_NAME   = "dali_widget_sample_port";
 
 template<typename WindowType>
-auto GetWindowSize(WindowType& window, int) -> decltype(window.GetPositionSize(), Vector2())
+auto GetWindowSize(WindowType& window, int)
+  -> decltype(window.GetPositionSize(), Vector2())
 {
   auto positionSize = window.GetPositionSize();
-  return Vector2(static_cast<float>(positionSize.width), static_cast<float>(positionSize.height));
+  return Vector2(static_cast<float>(positionSize.width),
+                 static_cast<float>(positionSize.height));
 }
 
 template<typename WindowType>
 Vector2 GetWindowSize(WindowType& window, long)
 {
   auto size = window.GetSize();
-  return Vector2(static_cast<float>(size.GetWidth()), static_cast<float>(size.GetHeight()));
+  return Vector2(static_cast<float>(size.GetWidth()),
+                 static_cast<float>(size.GetHeight()));
 }
 
 template<typename ActorType, typename ObjectType, typename CallbackType>
-auto ConnectTouchedSignal(ActorType& actor, ObjectType* object, CallbackType callback, int) -> decltype(actor.TouchEventSignal().Connect(object, callback), void())
+auto ConnectTouchedSignal(ActorType& actor, ObjectType* object,
+                          CallbackType callback, int)
+  -> decltype(actor.TouchEventSignal().Connect(object, callback), void())
 {
   actor.TouchEventSignal().Connect(object, callback);
 }
 
 template<typename ActorType, typename ObjectType, typename CallbackType>
-void ConnectTouchedSignal(ActorType& actor, ObjectType* object, CallbackType callback, long)
+void ConnectTouchedSignal(ActorType& actor, ObjectType* object,
+                          CallbackType callback, long)
 {
   actor.TouchedSignal().Connect(object, callback);
 }
 
-const Vector4 COLORS[] =
-{
+const Vector4 COLORS[] = {
   Vector4(0.95f, 0.20f, 0.18f, 1.0f),
   Vector4(0.16f, 0.58f, 0.95f, 1.0f),
   Vector4(0.16f, 0.74f, 0.42f, 1.0f),
@@ -172,41 +183,53 @@ public:
     mWindow = window;
     mWindow.SetBackgroundColor(mInitialColor);
     mWindow.KeyEventSignal().Connect(this, &SampleWidget::OnKeyEvent);
+    UpdateWidgetSize(window);
 
     mRootView = Control::New();
     mRootView.SetBackgroundColor(mInitialColor);
-    DevelActor::SetResizePolicy(mRootView, ResizePolicy::FILL_TO_PARENT, Dimension::ALL_DIMENSIONS);
+    mRootView.SetProperty(Actor::Property::PIVOT, Pivot::CENTER);
+    mRootView.SetProperty(Actor::Property::PARENT_ORIGIN,
+                          ParentOrigin::CENTER);
+    DevelActor::SetResizePolicy(mRootView, ResizePolicy::FILL_TO_PARENT,
+                                Dimension::ALL_DIMENSIONS);
     ConnectTouchedSignal(mRootView, this, &SampleWidget::OnTouched, 0);
     window.Add(mRootView);
 
     mStatusLabel = TextLabel::New();
-    mStatusLabel.SetProperty(TextLabel::Property::HORIZONTAL_ALIGNMENT, "CENTER");
+    mStatusLabel.SetProperty(TextLabel::Property::HORIZONTAL_ALIGNMENT,
+                             "CENTER");
     mStatusLabel.SetProperty(TextLabel::Property::VERTICAL_ALIGNMENT, "TOP");
     mStatusLabel.SetProperty(TextLabel::Property::TEXT_COLOR, Color::BLACK);
-    mStatusLabel.SetProperty(TextLabel::Property::POINT_SIZE, 7.0f);
+    mStatusLabel.SetProperty(TextLabel::Property::PIXEL_SIZE, 14.0f);
     mStatusLabel.SetProperty(TextLabel::Property::MULTI_LINE, true);
     mStatusLabel.SetProperty(Actor::Property::PIVOT, Pivot::TOP_CENTER);
-    mStatusLabel.SetProperty(Actor::Property::PARENT_ORIGIN, ParentOrigin::TOP_CENTER);
+    mStatusLabel.SetProperty(Actor::Property::PARENT_ORIGIN,
+                             ParentOrigin::TOP_CENTER);
     mStatusLabel.SetProperty(Actor::Property::POSITION, Vector2(0.0f, 14.0f));
-    mStatusLabel.SetProperty(Actor::Property::SIZE, Vector2(360.0f, 150.0f));
+    mStatusLabel.SetProperty(Actor::Property::SIZE,
+                             Vector2(mSize.x, STATUS_LABEL_HEIGHT));
     mRootView.Add(mStatusLabel);
 
     mMoveLabel = TextLabel::New("MOVE");
     mMoveLabel.SetProperty(TextLabel::Property::HORIZONTAL_ALIGNMENT, "CENTER");
     mMoveLabel.SetProperty(TextLabel::Property::VERTICAL_ALIGNMENT, "CENTER");
     mMoveLabel.SetProperty(TextLabel::Property::TEXT_COLOR, Color::WHITE);
-    mMoveLabel.SetProperty(TextLabel::Property::POINT_SIZE, 10.0f);
+    mMoveLabel.SetProperty(TextLabel::Property::PIXEL_SIZE, 20.0f);
     mMoveLabel.SetProperty(Actor::Property::PIVOT, Pivot::CENTER);
-    mMoveLabel.SetProperty(Actor::Property::PARENT_ORIGIN, ParentOrigin::CENTER);
-    mMoveLabel.SetProperty(Actor::Property::SIZE, Vector2(160.0f, 80.0f));
+    mMoveLabel.SetProperty(Actor::Property::PARENT_ORIGIN,
+                           ParentOrigin::CENTER);
+    mMoveLabel.SetProperty(Actor::Property::SIZE,
+                           Vector2(MOVE_LABEL_WIDTH, MOVE_LABEL_HEIGHT));
+    mMoveLabel.SetProperty(Actor::Property::POSITION, mTextPosition);
     mRootView.Add(mMoveLabel);
 
-    mAnimation = Animation::New(1.0f);
+    mAnimation               = Animation::New(1.0f);
     KeyFrames scaleKeyFrames = KeyFrames::New();
     scaleKeyFrames.Add(0.0f, Vector3(1.0f, 1.0f, 1.0f));
     scaleKeyFrames.Add(0.5f, Vector3(1.18f, 1.18f, 1.0f));
     scaleKeyFrames.Add(1.0f, Vector3(1.0f, 1.0f, 1.0f));
-    mAnimation.AnimateBetween(Property(mMoveLabel, Actor::Property::SCALE), scaleKeyFrames);
+    mAnimation.AnimateBetween(Property(mMoveLabel, Actor::Property::SCALE),
+                              scaleKeyFrames);
     mAnimation.SetLooping(true);
     mAnimation.Play();
 
@@ -218,9 +241,11 @@ public:
     UpdateStatus();
   }
 
-  void OnTerminate(const Dali::String&, Dali::Widget::Termination type) override
+  void OnTerminate(const Dali::String&,
+                   Dali::Widget::Termination type) override
   {
-    LOG_I("OnTerminate: label='%s' type=%d", mLabelText, static_cast<int>(type));
+    LOG_I("OnTerminate: label='%s' type=%d", mLabelText,
+          static_cast<int>(type));
 
     UnregisterMessagePort(this);
 
@@ -251,13 +276,22 @@ public:
     }
   }
 
-  void OnPause() override {}
-  void OnResume() override {}
+  void OnPause() override
+  {
+  }
+  void OnResume() override
+  {
+  }
 
   void OnResize(Dali::Window window) override
   {
-    mSize = GetWindowSize(window, 0);
+    UpdateWidgetSize(window);
     ClampTextPosition();
+    if(mStatusLabel)
+    {
+      mStatusLabel.SetProperty(Actor::Property::SIZE,
+                               Vector2(mSize.x, STATUS_LABEL_HEIGHT));
+    }
     if(mMoveLabel)
     {
       mMoveLabel.SetProperty(Actor::Property::POSITION, mTextPosition);
@@ -271,6 +305,15 @@ public:
   }
 
 private:
+  void UpdateWidgetSize(Dali::Window window)
+  {
+    const Vector2 size = GetWindowSize(window, 0);
+    if(size.x > 0.0f && size.y > 0.0f)
+    {
+      mSize = size;
+    }
+  }
+
   bool OnTouched(Actor, TouchEvent event)
   {
     if(event.GetPointCount() == 0)
@@ -279,20 +322,17 @@ private:
       return false;
     }
 
-    const PointState::Type state = event.GetState(0);
-    const Vector2         local = event.GetLocalPosition(0);
-    const Vector2         screen = event.GetScreenPosition(0);
-    LOG_I("OnTouched: label='%s' state=%s pointCount=%u local=(%.1f, %.1f) screen=(%.1f, %.1f) deviceClass=%d deviceSubclass=%d time=%lu",
-          mLabelText,
-          PointStateToString(state),
-          event.GetPointCount(),
-          local.x,
-          local.y,
-          screen.x,
-          screen.y,
-          static_cast<int>(event.GetDeviceClass(0)),
-          static_cast<int>(event.GetDeviceSubclass(0)),
-          static_cast<unsigned long>(event.GetTime()));
+    const PointState::Type state  = event.GetState(0);
+    const Vector2          local  = event.GetLocalPosition(0);
+    const Vector2          screen = event.GetScreenPosition(0);
+    LOG_I(
+      "OnTouched: label='%s' state=%s pointCount=%u local=(%.1f, %.1f) "
+      "screen=(%.1f, %.1f) deviceClass=%d deviceSubclass=%d time=%lu",
+      mLabelText, PointStateToString(state), event.GetPointCount(), local.x,
+      local.y, screen.x, screen.y,
+      static_cast<int>(event.GetDeviceClass(0)),
+      static_cast<int>(event.GetDeviceSubclass(0)),
+      static_cast<unsigned long>(event.GetTime()));
 
     if(state == PointState::DOWN)
     {
@@ -300,7 +340,8 @@ private:
       mColorIndex = (mColorIndex + 1u) % (sizeof(COLORS) / sizeof(COLORS[0]));
       mWindow.SetBackgroundColor(COLORS[mColorIndex]);
       mRootView.SetBackgroundColor(COLORS[mColorIndex]);
-      LOG_I("Touch accepted: label='%s' touchCount=%u colorIndex=%u", mLabelText, mTouchCount, mColorIndex);
+      LOG_I("Touch accepted: label='%s' touchCount=%u colorIndex=%u",
+            mLabelText, mTouchCount, mColorIndex);
       UpdateStatus();
     }
     return true;
@@ -308,14 +349,14 @@ private:
 
   void OnKeyEvent(Dali::Window, KeyEvent event)
   {
-    LOG_I("OnKeyEvent: label='%s' state=%s keyName=%s keyCode=%d deviceClass=%d deviceSubclass=%d time=%lu",
-          mLabelText,
-          KeyStateToString(event.GetState()),
-          event.GetKeyName().CStr(),
-          event.GetKeyCode(),
-          static_cast<int>(event.GetDeviceClass()),
-          static_cast<int>(event.GetDeviceSubclass()),
-          static_cast<unsigned long>(event.GetTime()));
+    LOG_I(
+      "OnKeyEvent: label='%s' state=%s keyName=%s keyCode=%d "
+      "deviceClass=%d deviceSubclass=%d time=%lu",
+      mLabelText, KeyStateToString(event.GetState()),
+      event.GetKeyName().CStr(), event.GetKeyCode(),
+      static_cast<int>(event.GetDeviceClass()),
+      static_cast<int>(event.GetDeviceSubclass()),
+      static_cast<unsigned long>(event.GetTime()));
 
     if(event.GetState() != KeyEvent::DOWN)
     {
@@ -345,7 +386,7 @@ private:
     }
     else
     {
-      moved = false;
+      moved    = false;
       mLastKey = event.GetKeyName().CStr();
     }
 
@@ -355,10 +396,7 @@ private:
       mMoveLabel.SetProperty(Actor::Property::POSITION, mTextPosition);
     }
     LOG_I("Key accepted: label='%s' lastKey=%s moved=%d position=(%.1f, %.1f)",
-          mLabelText,
-          mLastKey.c_str(),
-          moved,
-          mTextPosition.x,
+          mLabelText, mLastKey.c_str(), moved, mTextPosition.x,
           mTextPosition.y);
     UpdateStatus();
   }
@@ -375,9 +413,10 @@ private:
 
       bundle_raw* raw = nullptr;
       int         len = 0;
-      if(bundle_encode(b, &raw, &len) == BUNDLE_ERROR_NONE && raw)
+      if(bundle_encode(b, &raw, &len) == BUNDLE_ERROR_NONE && raw && len > 0)
       {
-        Dali::String encoded(reinterpret_cast<const char*>(raw));
+        Dali::String encoded(Dali::StringView(reinterpret_cast<const char*>(raw),
+                                              static_cast<uint32_t>(len)));
         SetContentInfo(encoded);
         free(raw);
         LOG_I("SetContentInfo called with COUNT=%d", mUpdateCount);
@@ -389,22 +428,20 @@ private:
 
   void ClampTextPosition()
   {
-    const float maxX = std::max(0.0f, (mSize.x * 0.5f) - 80.0f);
-    const float maxY = std::max(0.0f, (mSize.y * 0.5f) - 40.0f);
-    mTextPosition.x = std::max(-maxX, std::min(maxX, mTextPosition.x));
-    mTextPosition.y = std::max(-maxY, std::min(maxY, mTextPosition.y));
+    const float maxX = std::max(0.0f, (mSize.x - MOVE_LABEL_WIDTH) * 0.5f);
+    const float maxY = std::max(0.0f, (mSize.y - MOVE_LABEL_HEIGHT) * 0.5f);
+    mTextPosition.x  = std::max(-maxX, std::min(maxX, mTextPosition.x));
+    mTextPosition.y  = std::max(-maxY, std::min(maxY, mTextPosition.y));
   }
 
   void UpdateStatus()
   {
-    const std::string text = std::string(mLabelText) +
-                             "\nTouch: color/count" +
-                             "\nArrow: move text" +
-                             "\nTouch count: " + std::to_string(mTouchCount) +
-                             "\nLast key: " + mLastKey +
-                             "\nSize: " + std::to_string(static_cast<int>(mSize.x)) +
-                             "x" + std::to_string(static_cast<int>(mSize.y)) +
-                             "\nMsg: " + mMessage;
+    const std::string text =
+      std::string("[DALi Toolkit] ") + mLabelText + "\nTouch: color/count" +
+      "\nArrow: move text" + "\nTouch count: " + std::to_string(mTouchCount) +
+      "\nLast key: " + mLastKey +
+      "\nSize: " + std::to_string(static_cast<int>(mSize.x)) + "x" +
+      std::to_string(static_cast<int>(mSize.y)) + "\nMsg: " + mMessage;
     mStatusLabel.SetProperty(TextLabel::Property::TEXT, text.c_str());
   }
 
@@ -412,8 +449,10 @@ private:
   {
     if(gMessagePortId < 0)
     {
-      gMessagePortId = message_port_register_local_port(MESSAGE_PORT_NAME, OnMessageReceived, nullptr);
-      LOG_I("Registered local message port '%s' id=%d", MESSAGE_PORT_NAME, gMessagePortId);
+      gMessagePortId = message_port_register_local_port(
+        MESSAGE_PORT_NAME, OnMessageReceived, nullptr);
+      LOG_I("Registered local message port '%s' id=%d", MESSAGE_PORT_NAME,
+            gMessagePortId);
     }
     if(!gCommandWidget)
     {
@@ -434,12 +473,15 @@ private:
     }
   }
 
-  static void OnMessageReceived(int, const char* remoteAppId, const char*, bool, bundle* message, void*)
+  static void OnMessageReceived(int, const char* remoteAppId, const char*,
+                                bool, bundle*    message, void*)
   {
     char* command = nullptr;
-    if(bundle_get_str(message, "command", &command) == BUNDLE_ERROR_NONE && command)
+    if(bundle_get_str(message, "command", &command) == BUNDLE_ERROR_NONE &&
+       command)
     {
-      LOG_I("Command received from %s: %s", remoteAppId ? remoteAppId : "unknown", command);
+      LOG_I("Command received from %s: %s",
+            remoteAppId ? remoteAppId : "unknown", command);
       if(std::string(command) == "fault")
       {
         _exit(1);
@@ -447,7 +489,8 @@ private:
     }
 
     char* msg = nullptr;
-    if(gCommandWidget && bundle_get_str(message, "message", &msg) == BUNDLE_ERROR_NONE && msg)
+    if(gCommandWidget &&
+       bundle_get_str(message, "message", &msg) == BUNDLE_ERROR_NONE && msg)
     {
       gCommandWidget->mMessage = msg;
       gCommandWidget->UpdateStatus();
@@ -460,13 +503,14 @@ private:
     {
       return Dali::String("(none)");
     }
-    bundle* b = bundle_decode(reinterpret_cast<const bundle_raw*>(contentInfo.CStr()),
-                              static_cast<int>(contentInfo.Size()));
+    bundle* b =
+      bundle_decode(reinterpret_cast<const bundle_raw*>(contentInfo.CStr()),
+                    static_cast<int>(contentInfo.Size()));
     if(!b)
     {
       return Dali::String("(decode-failed)");
     }
-    char* count = nullptr;
+    char*        count = nullptr;
     Dali::String result("(missing)");
     if(bundle_get_str(b, "COUNT", &count) == BUNDLE_ERROR_NONE && count)
     {
@@ -487,7 +531,7 @@ private:
   TextLabel   mMoveLabel;
   Animation   mAnimation;
   Dali::Timer mUpdateTimer;
-  Vector2     mSize{400.0f, 400.0f};
+  Vector2     mSize{360.0f, 360.0f};
   Vector2     mTextPosition{0.0f, 0.0f};
   std::string mLastKey{"none"};
   std::string mMessage{"none"};
@@ -518,7 +562,8 @@ public:
   void OnInit(Dali::Application)
   {
     mApp.RegisterWidgetCreatingFunction(WIDGET_CLASS_ID_CLS1, &CreateRedWidget);
-    mApp.RegisterWidgetCreatingFunction(WIDGET_CLASS_ID_CLS2, &CreateBlueWidget);
+    mApp.RegisterWidgetCreatingFunction(WIDGET_CLASS_ID_CLS2,
+                                        &CreateBlueWidget);
   }
 
 private:

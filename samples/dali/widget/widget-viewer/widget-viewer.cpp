@@ -115,7 +115,7 @@ public:
   {
     mWindow = app.GetWindow();
     mWindow.SetBackgroundColor(Color::WHITE);
-    mWindow.KeyEventSignal().Connect(this, &WidgetViewerApp::OnKeyEvent);
+    mWindow.InterceptKeyEventSignal().Connect(this, &WidgetViewerApp::OnKeyEvent);
 
     const Vector2 windowSize = GetWindowSize(mWindow, 0);
 
@@ -195,7 +195,7 @@ public:
     RemoveWidgetView(mWidgetView2);
   }
 
-  void OnKeyEvent(Dali::Window, KeyEvent event)
+  bool OnKeyEvent(Dali::Window, KeyEvent event)
   {
     LOG_I("Window key event: state=%d keyName=%s keyCode=%d focusedWidget=%d",
           static_cast<int>(event.GetState()),
@@ -203,9 +203,19 @@ public:
           event.GetKeyCode(),
           mFocusedWidgetIndex);
 
+    const bool viewerShortcut = IsKey(event, DALI_KEY_ESCAPE) || IsKey(event, DALI_KEY_BACK) ||
+                                event.GetKeyName() == "1" || event.GetKeyName() == "Return" ||
+                                event.GetKeyName() == "2" || event.GetKeyName() == "3" ||
+                                event.GetKeyName() == "4" || event.GetKeyName() == "f" ||
+                                event.GetKeyName() == "F";
+    if(!viewerShortcut)
+    {
+      return false;
+    }
+
     if(event.GetState() != KeyEvent::DOWN)
     {
-      return;
+      return true;
     }
 
     if(IsKey(event, DALI_KEY_ESCAPE) || IsKey(event, DALI_KEY_BACK))
@@ -232,6 +242,7 @@ public:
     {
       SendFaultCommand();
     }
+    return true;
   }
 
 private:

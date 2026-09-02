@@ -10,10 +10,10 @@
                         launch_mode="single">
         <label>DALi Widget</label>
         <widget-class classid="class1" update-period="0">
-            <support-size preview="preview.png">4x4</support-size>
+            <support-size preview="preview.png">2x2</support-size>
         </widget-class>
         <widget-class classid="class2" update-period="0">
-            <support-size preview="preview.png">4x4</support-size>
+            <support-size preview="preview.png">2x2</support-size>
         </widget-class>
     </widget-application>
 </manifest>

@@ -9,9 +9,13 @@ DALi native C++ widget samples for Tizen.
 | DALi Toolkit | [widget-simple](samples/dali/widget-simple/) | `com.samsung.dali.widget-simple` | `com.samsung.dali.widget-simple-viewer` | Minimal provider/viewer flow. |
 | DALi Toolkit | ★ [widget](samples/dali/widget/) | `com.samsung.dali.widget` | `com.samsung.dali.widget-viewer` | Integrated manual test for resize, ContentInfo, IPC, input, add/remove, and fault handling. |
 | DALi Toolkit | [widget-component](samples/dali/widget-component/) | `com.samsung.dali.widget-app-component` | `com.samsung.dali.widget-viewer-component` | CBA widget scaffold. Currently not functional in DALi C++. |
-| Dali UI | ★ [widget](samples/dali-ui/widget/) | `com.samsung.dali.ui.widget` | `com.samsung.dali.ui.widget-viewer` | Dali UI based integrated manual test for the same widget viewer flow. |
 
 `widget` includes the checks covered by `widget-simple`, so testers usually only need the `widget` provider and viewer unless they specifically want the minimal sample.
+
+The DALI UI provider and viewer are maintained in the `dali-ui` repository
+under `samples/widget-app` and `samples/widget-viewer`. This repository uses
+those packages for cross-provider compatibility testing instead of carrying a
+second copy of their source.
 
 ## Build
 
@@ -23,18 +27,18 @@ DALi native C++ widget samples for Tizen.
 ./build-dali.sh --clean-once     # extra gbs options are forwarded
 ```
 
-### Build Dali UI samples
+### Build DALI UI samples
 
 ```bash
-./build-dali-ui.sh               # default: -A armv7l
-./build-dali-ui.sh -A aarch64    # override architecture
-./build-dali-ui.sh --clean-once  # extra gbs options are forwarded
+cd ../dali-ui
+gbs build -A armv7l --include-all --packaging-dir samples/widget-app/packaging
+gbs build -A armv7l --include-all --packaging-dir samples/widget-viewer/packaging
 ```
 
 ### Build everything
 
 ```bash
-./build-all.sh
+./build-all.sh  # builds the samples owned by this repository
 ```
 
 Each script runs `gbs build --include-all --packaging-dir <sample>/packaging` for its sample list and stops on the first failure.
@@ -44,8 +48,6 @@ Each script runs `gbs build --include-all --packaging-dir <sample>/packaging` fo
 ```bash
 gbs build -A armv7l --include-all --packaging-dir samples/dali/widget/widget-app/packaging
 gbs build -A armv7l --include-all --packaging-dir samples/dali/widget/widget-viewer/packaging
-gbs build -A armv7l --include-all --packaging-dir samples/dali-ui/widget/widget-app/packaging
-gbs build -A armv7l --include-all --packaging-dir samples/dali-ui/widget/widget-viewer/packaging
 ```
 
 ## Install & Run
@@ -63,12 +65,15 @@ app_launcher -s com.samsung.dali.widget-viewer
 ### Dali UI widget sample
 
 ```bash
+tpk-backend --preload -y com.samsung.dali.widget
 tpk-backend --preload -y com.samsung.dali.ui.widget
 tpk-backend --preload -y com.samsung.dali.ui.widget-viewer
 app_launcher -s com.samsung.dali.ui.widget-viewer
 ```
 
-The provider process is spawned automatically when the viewer calls `AddWidget`.
+The DALI UI viewer starts with the Toolkit provider. Tapping the provider button or pressing `P` cycles through Toolkit, DALI UI, and NUI providers. The DALI UI packages are built from the `dali-ui` repository; install `Tizen.NUI.WidgetTest` before selecting NUI.
+
+The selected provider process is spawned automatically when the viewer calls `AddWidget`.
 
 ## Test Checklist
 
@@ -95,7 +100,7 @@ tpk-backend --preload -y com.samsung.dali.widget-viewer
 app_launcher -s com.samsung.dali.widget-viewer
 ```
 
-For the Dali UI variant, install and launch `com.samsung.dali.ui.widget` and `com.samsung.dali.ui.widget-viewer` instead. The expected behavior is the same.
+The detailed checklist below applies to the Toolkit viewer. The DALI UI viewer in the `dali-ui` repository provides the cross-provider tests for Toolkit, DALI UI, and NUI providers.
 
 | # | Test | Expected |
 |---|------|----------|
